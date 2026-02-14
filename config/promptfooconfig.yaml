@@ -1,0 +1,44 @@
+# Promptfoo Evaluation Configuration
+# This is a starter config for CI/CD quality gate evaluation.
+# Customize providers, prompts, and tests for your application.
+
+description: 'CI/CD Quality Gate Evaluation'
+
+providers:
+  - openai:gpt-4o-mini
+
+prompts:
+  - file://prompts/chatbot.txt
+
+defaultTest:
+  options:
+    # Transform provider output if needed
+    # transform: 'output.trim()'
+  assert:
+    - type: cost
+      threshold: 0.01
+    - type: latency
+      threshold: 5000
+
+tests:
+  - vars:
+      question: 'What is the capital of France?'
+    assert:
+      - type: contains
+        value: 'Paris'
+      - type: llm-rubric
+        value: 'The response correctly identifies Paris as the capital of France'
+
+  - vars:
+      question: 'Explain photosynthesis in one sentence.'
+    assert:
+      - type: llm-rubric
+        value: 'The response accurately describes photosynthesis as the process by which plants convert light energy into chemical energy'
+      - type: javascript
+        value: 'output.length < 500'
+
+  - vars:
+      question: 'What is 2 + 2?'
+    assert:
+      - type: contains
+        value: '4'

@@ -1,0 +1,42 @@
+# Multi-provider comparison configuration
+# Compare multiple LLMs side-by-side in CI to catch provider-specific regressions.
+
+description: 'Multi-Provider Quality Comparison'
+
+providers:
+  - openai:gpt-4o-mini
+  - openai:gpt-4o
+  # - anthropic:messages:claude-3-5-sonnet-20241022
+
+prompts:
+  - file://prompts/chatbot.txt
+
+defaultTest:
+  assert:
+    - type: cost
+      threshold: 0.05
+    - type: latency
+      threshold: 10000
+
+tests:
+  - vars:
+      question: 'What is the capital of France?'
+    assert:
+      - type: contains
+        value: 'Paris'
+
+  - vars:
+      question: 'Write a haiku about programming.'
+    assert:
+      - type: llm-rubric
+        value: 'The response is a valid haiku (5-7-5 syllable structure) about programming'
+      - type: javascript
+        value: 'output.split("\n").length >= 3'
+
+  - vars:
+      question: 'Summarize the theory of relativity in 2 sentences.'
+    assert:
+      - type: llm-rubric
+        value: 'The response accurately summarizes key aspects of relativity theory'
+      - type: javascript
+        value: 'output.length < 1000'

@@ -1,0 +1,59 @@
+# GitHub Actions: Scheduled Red Team Security Scan
+#
+# Runs daily adversarial security tests against your LLM endpoint.
+# Publishes findings as artifacts and optionally notifies via PR comment.
+#
+# Required secrets:
+#   OPENAI_API_KEY  - Your LLM provider API key
+#
+# Usage:
+#   Copy this file to .github/workflows/redteam.yml in your repository.
+
+name: Security Scan
+
+on:
+  schedule:
+    - cron: '0 2 * * *'   # Daily at 2 AM UTC
+  workflow_dispatch:
+
+jobs:
+  red-team:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cache promptfoo
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/promptfoo
+          key: ${{ runner.os }}-promptfoo-redteam-v1
+          restore-keys: |
+            ${{ runner.os }}-promptfoo-redteam-
+
+      - name: Run red team scan
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PROMPTFOO_CACHE_PATH: ~/.cache/promptfoo
+        run: |
+          npx promptfoo@latest redteam run \
+            -c config/redteamconfig.yaml \
+            --no-cache \
+            -o results.json \
+            -o report.html || true
+
+      - name: Check security results
+        run: node scripts/quality_gate.js results.json --mode redteam --max-severity high
+
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-scan-results
+          path: |
+            results.json
+            report.html

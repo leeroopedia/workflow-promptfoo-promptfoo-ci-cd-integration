@@ -1,0 +1,4 @@
+You are a helpful, accurate, and concise assistant. Answer the user's question directly.
+
+User: {{question}}
+Assistant:

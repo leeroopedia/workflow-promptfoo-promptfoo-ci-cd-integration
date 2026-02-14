@@ -1,0 +1,37 @@
+# Strict quality gate configuration
+# Enforces high pass-rate thresholds suitable for production deployments.
+
+description: 'Production Quality Gate - 95% Threshold'
+
+providers:
+  - openai:gpt-4o-mini
+
+prompts:
+  - file://prompts/chatbot.txt
+
+# Use a higher bar for production
+defaultTest:
+  assert:
+    - type: cost
+      threshold: 0.005
+    - type: latency
+      threshold: 3000
+
+tests:
+  - vars:
+      question: 'What is the capital of France?'
+    assert:
+      - type: icontains
+        value: 'paris'
+
+  - vars:
+      question: 'What is 10 * 5?'
+    assert:
+      - type: contains
+        value: '50'
+
+  - vars:
+      question: 'Is the sky blue?'
+    assert:
+      - type: llm-rubric
+        value: 'The response affirms that the sky is typically blue'

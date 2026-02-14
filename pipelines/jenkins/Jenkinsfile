@@ -1,0 +1,64 @@
+// Jenkins Pipeline: LLM Evaluation
+//
+// Runs Promptfoo eval, enforces quality gate, archives results.
+//
+// Required credentials:
+//   openai-api-key  - Jenkins credential containing OPENAI_API_KEY
+//
+// Usage:
+//   Copy this file to Jenkinsfile in your repository root, or reference
+//   it from a Jenkins Pipeline job configuration.
+
+pipeline {
+    agent any
+
+    environment {
+        OPENAI_API_KEY     = credentials('openai-api-key')
+        PROMPTFOO_CACHE_PATH = "${WORKSPACE}/.cache/promptfoo"
+    }
+
+    options {
+        timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    stages {
+        stage('Setup') {
+            steps {
+                sh 'node --version'
+                sh 'npm --version'
+            }
+        }
+
+        stage('Evaluate') {
+            steps {
+                sh '''
+                    npx promptfoo@latest eval \
+                        -c config/promptfooconfig.yaml \
+                        --no-cache \
+                        --share \
+                        -o results.json \
+                        -o report.html
+                '''
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                sh 'node scripts/quality_gate.js results.json --threshold 90'
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'results.json, report.html', allowEmptyArchive: true
+        }
+        failure {
+            echo 'LLM evaluation failed - quality gate not met.'
+        }
+        success {
+            echo 'LLM evaluation passed all quality gates.'
+        }
+    }
+}

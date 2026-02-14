@@ -1,0 +1,58 @@
+# GitLab CI: LLM Evaluation Pipeline
+#
+# Runs Promptfoo eval on merge requests and publishes artifacts.
+#
+# Required CI/CD variables:
+#   OPENAI_API_KEY  - Your LLM provider API key
+#
+# Usage:
+#   Copy this file to .gitlab-ci.yml in your repository root.
+
+image: node:22
+
+stages:
+  - evaluate
+  - gate
+
+variables:
+  PROMPTFOO_CACHE_PATH: .cache/promptfoo
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}-promptfoo
+  paths:
+    - .cache/promptfoo
+    - node_modules/
+
+evaluate:
+  stage: evaluate
+  script:
+    - |
+      npx promptfoo@latest eval \
+        -c config/promptfooconfig.yaml \
+        --no-cache \
+        --share \
+        -o results.json \
+        -o report.html
+  artifacts:
+    paths:
+      - results.json
+      - report.html
+    reports:
+      junit: results.xml
+    expire_in: 30 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - prompts/**
+        - config/**
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - when: manual
+
+quality_gate:
+  stage: gate
+  needs: [evaluate]
+  script:
+    - node scripts/quality_gate.js results.json --threshold 90
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'

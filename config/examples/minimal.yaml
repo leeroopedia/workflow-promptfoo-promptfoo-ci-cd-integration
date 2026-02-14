@@ -1,0 +1,15 @@
+# Minimal Promptfoo configuration for CI/CD
+# Good starting point - customize from here.
+
+providers:
+  - openai:gpt-4o-mini
+
+prompts:
+  - 'Answer the following question concisely: {{question}}'
+
+tests:
+  - vars:
+      question: 'What is 1 + 1?'
+    assert:
+      - type: contains
+        value: '2'

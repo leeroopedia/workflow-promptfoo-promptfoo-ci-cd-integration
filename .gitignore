@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Promptfoo cache and data
+.cache/
+.promptfoo/
+
+# Evaluation outputs
+results.json
+results.xml
+report.html
+output.json
+output.csv
+output.yaml
+
+# Environment files
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

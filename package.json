@@ -1,0 +1,31 @@
+{
+  "name": "workflow-promptfoo-ci-cd-integration",
+  "version": "1.0.0",
+  "description": "CI/CD integration toolkit for embedding Promptfoo LLM evaluations and security scans into continuous integration pipelines",
+  "main": "scripts/run_eval.js",
+  "scripts": {
+    "eval": "npx promptfoo@latest eval -c config/promptfooconfig.yaml --no-cache",
+    "eval:ci": "npx promptfoo@latest eval -c config/promptfooconfig.yaml --no-cache -o results.json -o report.html",
+    "redteam": "npx promptfoo@latest redteam run -c config/redteamconfig.yaml --no-cache",
+    "redteam:ci": "npx promptfoo@latest redteam run -c config/redteamconfig.yaml --no-cache -o results.json",
+    "gate": "node scripts/quality_gate.js results.json",
+    "report": "node scripts/generate_report.js results.json",
+    "test": "node tests/test_quality_gate.js"
+  },
+  "keywords": [
+    "promptfoo",
+    "llm",
+    "evaluation",
+    "ci-cd",
+    "quality-gate",
+    "security-scanning",
+    "red-team",
+    "github-actions",
+    "gitlab-ci",
+    "jenkins"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

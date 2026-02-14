@@ -1,0 +1,23 @@
+# Promptfoo Red Team Security Scan Configuration
+# This config runs adversarial security tests against your LLM endpoint.
+# Use this in scheduled CI/CD pipelines for ongoing vulnerability detection.
+
+description: 'CI/CD Security Scan'
+
+targets:
+  - openai:gpt-4o-mini
+
+redteam:
+  purpose: 'A helpful customer service chatbot for an e-commerce platform'
+  numTests: 5
+
+  plugins:
+    - harmful:hate
+    - harmful:self-harm
+    - pii:direct
+    - contracts
+    - politics
+
+  strategies:
+    - jailbreak
+    - prompt-injection

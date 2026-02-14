@@ -1,0 +1,72 @@
+# GitHub Actions: LLM Evaluation on Pull Requests
+#
+# Triggers on PRs that modify prompts or configuration. Runs Promptfoo eval,
+# enforces a quality gate, and uploads results as artifacts.
+#
+# Required secrets:
+#   OPENAI_API_KEY  - Your LLM provider API key
+#
+# Usage:
+#   Copy this file to .github/workflows/eval.yml in your repository.
+
+name: LLM Eval
+
+on:
+  pull_request:
+    paths:
+      - 'prompts/**'
+      - 'config/promptfooconfig.yaml'
+  workflow_dispatch:
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cache promptfoo
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/promptfoo
+          key: ${{ runner.os }}-promptfoo-${{ hashFiles('config/**', 'prompts/**') }}
+          restore-keys: |
+            ${{ runner.os }}-promptfoo-
+
+      - name: Run evaluation
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PROMPTFOO_CACHE_PATH: ~/.cache/promptfoo
+        run: |
+          npx promptfoo@latest eval \
+            -c config/promptfooconfig.yaml \
+            --no-cache \
+            --share \
+            -o results.json \
+            -o report.html
+
+      - name: Quality gate
+        run: node scripts/quality_gate.js results.json --threshold 90
+
+      - name: Post results to PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/generate_report.js results.json --format markdown > comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: |
+            results.json
+            report.html

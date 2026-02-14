@@ -1,0 +1,73 @@
+# Azure Pipelines: LLM Evaluation
+#
+# Runs Promptfoo eval on PRs and publishes results as pipeline artifacts.
+#
+# Required pipeline variables:
+#   OPENAI_API_KEY  - Set as a secret variable in the pipeline
+#
+# Usage:
+#   Copy this file to azure-pipelines.yml in your repository root.
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - prompts/*
+      - config/*
+
+pr:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - prompts/*
+      - config/*
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  PROMPTFOO_CACHE_PATH: $(Pipeline.Workspace)/.cache/promptfoo
+
+steps:
+  - task: UseNode@1
+    inputs:
+      version: '22.x'
+    displayName: 'Install Node.js'
+
+  - task: Cache@2
+    inputs:
+      key: 'promptfoo | "$(Agent.OS)"'
+      path: $(PROMPTFOO_CACHE_PATH)
+    displayName: 'Cache promptfoo'
+
+  - script: |
+      npx promptfoo@latest eval \
+        -c config/promptfooconfig.yaml \
+        --no-cache \
+        --share \
+        -o results.json \
+        -o report.html
+    displayName: 'Run LLM Evaluation'
+    env:
+      OPENAI_API_KEY: $(OPENAI_API_KEY)
+
+  - script: node scripts/quality_gate.js results.json --threshold 90
+    displayName: 'Enforce Quality Gate'
+
+  - task: PublishBuildArtifacts@1
+    condition: always()
+    inputs:
+      pathtoPublish: 'results.json'
+      artifactName: 'eval-results-json'
+    displayName: 'Publish JSON Results'
+
+  - task: PublishBuildArtifacts@1
+    condition: always()
+    inputs:
+      pathtoPublish: 'report.html'
+      artifactName: 'eval-results-html'
+    displayName: 'Publish HTML Report'
